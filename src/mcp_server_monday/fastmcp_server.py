@@ -301,22 +301,30 @@ async def monday_get_item_updates(itemId: str, limit: int = 25) -> str:
 
 def main():
     """Entry point for the FastMCP server."""
-    asyncio.run(run_server())
+    run_server()
 
 
-async def run_server():
-    """Run the FastMCP server with HTTP streaming transport."""
-    # Configuration from environment variables
-    host = os.getenv("FASTMCP_HOST", "0.0.0.0")
-    port = int(os.getenv("FASTMCP_PORT", "8000"))
-    path = os.getenv("FASTMCP_PATH", "/api/mcp/")
+def run_server():
+    """Run the FastMCP server with stdio transport (MCP protocol standard)."""
+    # Check if HTTP transport is requested via environment variable
+    transport_mode = os.getenv("FASTMCP_TRANSPORT", "stdio")
+    
+    if transport_mode == "http":
+        # HTTP streaming transport
+        host = os.getenv("FASTMCP_HOST", "0.0.0.0")
+        port = int(os.getenv("FASTMCP_PORT", "8000"))
+        path = os.getenv("FASTMCP_PATH", "/api/mcp/")
 
-    logger.info("Starting Monday.com FastMCP server with HTTP streaming transport")
-    logger.info(f"Server will be available at http://{host}:{port}{path}")
+        logger.info("Starting Monday.com FastMCP server with HTTP streaming transport")
+        logger.info(f"Server will be available at http://{host}:{port}{path}")
 
-    global monday_client
-    monday_client = MondayClient(MONDAY_API_KEY)
-    await mcp.run_async(transport="http", host=host, port=port, path=path)
+        global monday_client
+        monday_client = MondayClient(MONDAY_API_KEY)
+        asyncio.run(mcp.run_async(transport="http", host=host, port=port, path=path))
+    else:
+        # stdio transport (MCP protocol standard)
+        logger.info("Starting Monday.com FastMCP server with stdio transport")
+        mcp.run()
 
 
 if __name__ == "__main__":
